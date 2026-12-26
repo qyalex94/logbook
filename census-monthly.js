@@ -21,10 +21,10 @@ function censusRegional(r,name){
 function censusSections(rows){
  const ana=r=>r.kind==='anaesthesia',icu=r=>r.kind==='critical-care',pain=r=>r.kind==='aps-pain';
  const make=(label,test)=>({label,test});
- const disciplines=[...new Set(censusOptions.disciplines.concat(rows.filter(ana).map(r=>r.specialty).filter(Boolean)))];
+ const disciplines=[...new Set(censusOptions.disciplines.concat(rows.filter(ana).flatMap(r=>censusArray(r.specialty)).filter(Boolean)))];
  return [
  {title:'Overview',rows:[make('Anaesthesia cases',ana),make('ICU cases',icu),make('APS & Pain cases',pain),make('CME entries',r=>r.kind==='cme'),make('Duties & Rotation',r=>r.kind==='duties-rotation')]},
- {title:'Anaesthesia',rows:disciplines.map(name=>make(name,r=>ana(r)&&r.specialty===name)).concat(make('All anaesthesia cases',ana))},
+ {title:'Anaesthesia',rows:disciplines.map(name=>make(name,r=>ana(r)&&censusHas(r,'specialty',name))).concat(make('All anaesthesia cases',ana))},
  {title:'Regional Anaesthesia',note:'Performed anaesthesia entries, plus regional procedures recorded in ICU and APS & Pain. A case counts once per matching row.',rows:['Spinal','Epidural','CSE','Caudal',...censusOptions.blocks].map(name=>make(name,r=>censusRegional(r,name)))},
  {title:'Procedures',note:'Uses the Anaesthesia Procedures Performed options, including matching ICU procedures. Observed and assisted anaesthesia cases are excluded.',rows:censusOptions.procedures.map(name=>make(name,r=>censusProcedure(r,name)))},
  {title:'ICU',note:'An ICU case can appear in more than one category. The total cases row counts each case once.',rows:censusOptions.icu.map(name=>make(name,r=>icu(r)&&censusHas(r,'census',name))).concat([make('Uncategorised ICU cases',r=>icu(r)&&!censusArray(r.census).length),make('All ICU cases',icu)])},

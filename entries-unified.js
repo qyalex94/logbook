@@ -60,7 +60,7 @@
     count.textContent=visible.length+' '+(visible.length===1?'entry':'entries')+(failed.length?' · Unable to load '+failed.join(', ')+'. Please refresh.':'');
     list.innerHTML=visible.map(({source,record:r})=>{
       const title=r.procedure||r.diagnosis||r.title||r.duty||'Untitled entry';
-      const secondary=[r.procedure&&r.diagnosis,r.rn&&'ID: '+r.rn,r.specialty||r.discipline||r.service||r.activity||r.rotation].filter(Boolean);
+      const secondary=[r.procedure&&r.diagnosis,r.rn&&'ID: '+r.rn,(Array.isArray(r.specialty)?r.specialty.join(', '):r.specialty)||r.discipline||r.service||r.activity||r.rotation].filter(Boolean);
       const notes=[r.management,r.notes,r.learning,r.treatment,r.dutyOther].filter(value=>typeof value==='string'&&value.trim()).join(' · ');
       const target=source.file+'?entry='+encodeURIComponent(r.id);
       return '<article class="entry-card"><div class="entry-meta"><span class="entry-category" data-category="'+source.id+'">'+source.label+'</span><time>'+escape(String(r.date||'').split('-').reverse().join('/'))+'</time>'+(r._conflict?'<span class="tag">Sync conflict</span>':'')+'</div><h3>'+escape(title)+'</h3>'+(secondary.length?'<p>'+secondary.map(escape).join(' · ')+'</p>':'')+(notes?'<p class="entry-notes">'+escape(notes)+'</p>':'')+'<div class="actions"><a class="entry-edit" href="'+escape(target+'&entryAction=edit#log')+'">View / edit</a><a class="entry-delete" href="'+escape(target+'&entryAction=delete#entries')+'">Delete</a></div></article>';

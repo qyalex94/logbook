@@ -90,3 +90,7 @@
  .compact-anaesthesia #comorbidities .comorbidity-row:nth-child(2){grid-template-columns:1.5fr 1fr 1.5fr 1.1fr 1fr .9fr}
  .compact-anaesthesia #comorbidities .comorbidity-row:nth-child(3){grid-template-columns:.9fr .8fr .7fr .9fr 1.4fr 1.5fr}
 }
+.compact-anaesthesia #asaField .compact-choice{flex:1;min-width:30px;padding-inline:4px}
+.compact-anaesthesia #specialty{gap:5px}
+.compact-anaesthesia #specialty .choice{padding:6px 8px;gap:5px;min-height:34px}
+.compact-anaesthesia #specialty .choice:has(input:checked){background:#eaf2f8;color:#41657c;border-color:#91aec5}

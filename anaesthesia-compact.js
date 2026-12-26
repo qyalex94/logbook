@@ -1,15 +1,38 @@
 (() => {
+  const shortNames = {
+    'Regional Anaesthesia':'RA', Neuroanaesthesia:'Neuro', 'Cardiothoracic (CTC)':'CTC',
+    'General anaesthesia':'GA', 'Total Intravenous Anaesthesia (TIVA)':'TIVA',
+    Spinal:'SAB', 'Combined spinal–epidural':'CSE', 'Peripheral nerve block':'PNB',
+    'General + regional':'GA+PNB', 'Monitored anaesthesia care':'MAC',
+    'General surgery':'Gen Surg', Orthopaedics:'Ortho', Obstetrics:'Obs',
+    Gynaecology:'Gyn', Urology:'Uro', Ophthalmology:'Ophthal', Neurosurgery:'Neuro',
+    Cardiothoracic:'CTC', 'Plastic surgery':'Plastics',
+    'Paediatric surgery':'Paeds Surg', 'Radiological Scans':'Scans'
+  };
+  const specialty = $('specialty');
+  const firstChoice = specialty.querySelector('input');
+  const validateDiscipline = () => firstChoice.setCustomValidity(
+    specialty.querySelector(':checked') ? '' : 'Select at least one discipline.'
+  );
+  specialty.addEventListener('change', validateDiscipline);
+  specialty.previousElementSibling.textContent = 'Discipline (select all that apply)';
+  for (const label of specialty.children) {
+    const input = label.querySelector('input');
+    label.title = input.value;
+    label.lastChild.textContent = shortNames[input.value] || input.value;
+  }
+
   function choiceControl(key, values, { required = false, hideLabel = false } = {}) {
     const select = $(key), wrapper = $(key + 'Field');
     select.hidden = true; select.required = false;
     if (hideLabel) wrapper.querySelector('label').remove();
     const group = document.createElement('div');
     group.className = 'compact-options'; group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', key === 'urgency' ? 'Urgency' : 'Gender');
+    group.setAttribute('aria-label', wrapper.querySelector('label')?.textContent || 'Urgency');
     for (const value of values) {
       const label = document.createElement('label');
-      label.className = 'compact-choice';
-      label.innerHTML = '<input type="radio" name="' + key + 'Choice" value="' + esc(value) + '"' + (required ? ' required' : '') + '><span>' + esc(value) + '</span>';
+      label.className = 'compact-choice'; label.title = value;
+      label.innerHTML = '<input type="radio" name="' + key + 'Choice" value="' + esc(value) + '"' + (required ? ' required' : '') + '><span>' + esc(shortNames[value] || value) + '</span>';
       label.querySelector('input').addEventListener('change', () => { select.value = value; });
       group.appendChild(label);
     }
@@ -17,6 +40,14 @@
     return group;
   }
 
+  const buttonFields = ['posting','asa','technique','role'];
+  for (const key of buttonFields) {
+    const select = $(key);
+    if (key !== 'asa') $(key+'Field').classList.add('wide');
+    choiceControl(key, Array.from(select.options, option => option.value).filter(Boolean), {required:select.required});
+  }
+  // Keep the original value available when an existing case is edited.
+  $('supervisorField').hidden = true;
   const urgency = choiceControl('urgency', ['Elective','Emergency','Semi-elective','Daycare','Semi-emergency'], { required:true, hideLabel:true });
   const legacyUrgency = urgency.lastElementChild;
   legacyUrgency.querySelector('span').textContent = 'Semi-emergency (saved)';
@@ -72,13 +103,13 @@
   suggestions.setAttribute('role','group'); suggestions.setAttribute('aria-label','Suggested operations');
   $('procedure').after(suggestions);
   function renderSuggestions() {
-    const discipline = $('specialty').value, query = $('procedure').value.trim().toLowerCase();
+    const disciplines = selectedMulti('specialty'), query = $('procedure').value.trim().toLowerCase();
     const counts = new Map();
     for (const record of records) {
-      if (record.specialty !== discipline || !record.procedure?.trim()) continue;
+      if (!disciplines.some(name => record.specialty.includes(name)) || !record.procedure?.trim()) continue;
       const operation = record.procedure.trim(); counts.set(operation,(counts.get(operation) || 0) + 1);
     }
-    const choices = [...new Set([...counts.keys()].sort((a,b) => counts.get(b)-counts.get(a)).concat(operationStarters[discipline] || []))]
+    const choices = [...new Set([...counts.keys()].sort((a,b) => counts.get(b)-counts.get(a)).concat(disciplines.flatMap(name => operationStarters[name] || [])))]
       .filter(value => !query || (value.toLowerCase().includes(query) && value.toLowerCase() !== query)).slice(0,6);
     suggestions.replaceChildren();
     for (const value of choices) {
@@ -93,9 +124,9 @@
   $('procedure').addEventListener('focus', renderSuggestions);
 
   window.compactFormSync = () => {
-    for (const key of ['urgency','gender']) for (const input of document.querySelectorAll('input[name="' + key + 'Choice"]')) input.checked = input.value === $(key).value;
+    for (const key of ['urgency','gender',...buttonFields]) for (const input of document.querySelectorAll('input[name="' + key + 'Choice"]')) input.checked = input.value === $(key).value;
     legacyUrgency.hidden = $('urgency').value !== 'Semi-emergency';
-    loadAge(); updateToday(); renderSuggestions();window.refreshProcedureQuickChoices?.();
+    validateDiscipline(); loadAge(); updateToday(); renderSuggestions();window.refreshProcedureQuickChoices?.();
   };
   window.compactFormSync();
   $('management').placeholder = 'Special management for this case';
@@ -118,6 +149,16 @@
         }
       }else if($(key).tagName==='SELECT'&&record[key]&&!Array.from($(key).options).some(option=>option.value===record[key])){
         const option=new Option(record[key]+' (saved)',record[key]);option.dataset.legacyChoice='';$(key).append(option);
+        const group=$(key+'Field').querySelector('.compact-options');
+        if(group && !['urgency','gender'].includes(key)){
+          const label=group.firstElementChild.cloneNode(true);
+          label.dataset.legacyChoice='';
+          label.querySelector('span').textContent=option.textContent;
+          const radio=label.querySelector('input');
+          radio.value=option.value;
+          radio.onchange=()=>{$(key).value=radio.value};
+          group.append(label);
+        }
       }
     }
   };
